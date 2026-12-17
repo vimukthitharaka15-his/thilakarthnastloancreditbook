@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital ණය පොත | Thilakarathna Stores (වේදිනිගම)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans Sinhala -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF & AutoTable for PDF Credit Statement -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans Sinhala"', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Invisible reCAPTCHA container for Firebase Phone Auth OTP -->
+    <div id="recaptcha-container" class="hidden"></div>
+
+    <!-- ==================== DAILY PIN LOCK OVERLAY ==================== -->
+    <div id="pinLockScreen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl border border-slate-100 text-center">
+            <div class="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-emerald-50 border border-emerald-200/80 shadow-xs overflow-hidden p-1.5">
+                <img src="" alt="Thilakarathna Store Logo" class="shop-logo-img w-full h-full object-contain">
+                <i class="fa-solid fa-lock text-2xl text-emerald-700 hidden"></i>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800">Digital ණය පොත</h2>
+            <p class="text-xs font-semibold text-emerald-700 mt-0.5">Thilakarathna Stores • වේදිනිගම</p>
+            <p class="text-xs text-slate-500 mt-1.5 mb-5">අද දිනය සඳහා පිවිසීමට PIN අංකය ඇතුළත් කරන්න<br>(Enter PIN to unlock for today)</p>
+
+            <form onsubmit="handlePinUnlock(event)" class="space-y-4">
+                <div>
+                    <input type="password" id="pinUnlockInput" inputmode="numeric" maxlength="6" required placeholder="••••" class="w-full text-center tracking-[0.6em] text-2xl font-bold py-3.5 px-4 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    <p id="pinErrorMsg" class="text-xs text-rose-600 font-medium mt-2 hidden">වැරදි PIN අංකයකි! නැවත උත්සාහ කරන්න.</p>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-unlock-keyhole"></i>
+                    <span>පිවිසෙන්න (Unlock)</span>
+                    <kbd class="text-[10px] bg-emerald-800/60 px-1.5 py-0.5 rounded text-emerald-100 font-mono">Enter</kbd>
+                </button>
+            </form>
+
+            <div class="mt-3 flex items-center justify-between text-xs px-1">
+                <span id="pinSyncStatusLabel" class="text-slate-400 flex items-center gap-1">
+                    <i class="fa-solid fa-cloud text-emerald-600"></i> Cloud Sync
+                </span>
+                <button type="button" onclick="openForgotPinModal()" class="text-emerald-700 hover:text-emerald-800 font-semibold underline underline-offset-2">
+                    Forgot PIN (OTP)?
+                </button>
+            </div>
+
+            <p id="defaultPinHint" class="text-[11px] text-slate-400 mt-4 bg-slate-50 py-1.5 px-3 rounded-lg border border-slate-100">
+                ආරම්භක PIN අංකය (Default PIN): <strong class="text-slate-600">1234</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Identity with Thilakarathna Store Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showMainView()">
+                <div class="bg-white p-1.5 rounded-xl shadow-xs w-12 h-12 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="" alt="Thilakarathna Store Logo" class="shop-logo-img w-full h-full object-contain">
+                    <i class="fa-solid fa-book-open text-xl text-emerald-700 hidden"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-bold leading-tight">Digital ණය පොත</h1>
+                        <!-- Live Online / Offline Internet Indicator -->
+                        <span id="onlineStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-900/60 text-emerald-100 border border-emerald-400/30 transition" title="Internet Connection Status">
+                            <span id="onlineStatusDot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                            <span id="onlineStatusText">ඔන්ලයින් (Online)</span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-emerald-100">Thilakarathna Stores • Tel: 070 237 8397</p>
+                    <p class="text-[11px] text-emerald-50/95 flex items-center gap-1 mt-0.5">
+                        <i class="fa-solid fa-location-dot text-emerald-200 text-[10px]"></i>
+                        <span>ශාඛාව / ලිපිනය: <strong>වේදිනිගම</strong></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- PIN-Protected Logo Upload, PIN, Backup, Android/Windows & Restore Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <button type="button" onclick="requestPinForLogoChange()" title="Change Shop Logo (PIN Required)" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-image"></i>
+                    <span class="hidden lg:inline">Logo</span>
+                    <i class="fa-solid fa-key text-[10px] text-emerald-300"></i>
+                </button>
+                <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleCustomLogoUpload(event)">
+
+                <button onclick="openChangePinModal()" title="Change PIN" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden md:inline">PIN</span>
+                </button>
+                <button onclick="lockAppNow()" title="Lock App Now" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-lock"></i>
+                    <span class="hidden md:inline">Lock</span>
+                </button>
+                <button onclick="openAppSetupGuideModal()" title="Android APK & Windows Setup Guide" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-brands fa-android"></i>
+                    <span class="hidden xl:inline">APK / Win</span>
+                </button>
+                <button onclick="exportBackupJSON()" title="Download Backup (JSON)" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Backup</span>
+                </button>
+                <button onclick="exportCSV()" title="Export Excel/CSV" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-50 text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span class="hidden sm:inline">CSV</span>
+                </button>
+                <label title="Restore Backup (JSON)" class="bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/30 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-upload"></i>
+                    <span class="hidden sm:inline">Restore</span>
+                    <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- Dedicated Main Section Bar: Customers vs Daily Transactions -->
+        <div class="bg-emerald-800/95 border-t border-emerald-600/60">
+            <div class="max-w-5xl mx-auto px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+                <div class="flex items-center gap-2">
+                    <button id="navTabCustomers" onclick="switchTopSection('customers')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 shadow-xs transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-users"></i>
+                        <span>පාරිභෝගිකයින් (Customers)</span>
+                    </button>
+                    <button id="navTabDaily" onclick="switchTopSection('daily')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-50 hover:bg-emerald-700 transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <span>දෛනික ගනුදෙනු (Daily Transactions)</span>
+                    </button>
+                </div>
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-emerald-100">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>PIN + Cloud Sync Active</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="bg-rose-100 p-2.5 rounded-full">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800" id="confirmTitle">තහවුරු කරන්න (Confirm)</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6" id="confirmMessage">ඔබට මෙය ඉවත් කිරීමට අවශ්‍ය බව විශ්වාසද?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                    අවලංගු කරන්න (Cancel)
+                </button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+                    ඉවත් කරන්න (Delete)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== VIEW 1: MAIN DASHBOARD & CUSTOMER LIST ==================== -->
+        <div id="mainView" class="space-y-6">
+
+            <!-- Online Internet & Cloud Status Banner Strip -->
+            <div id="connectionBanner" class="bg-white border border-emerald-200 rounded-2xl px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                <div class="flex items-center gap-2.5">
+                    <span id="bannerStatusIcon" class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </span>
+                    <div>
+                        <p id="bannerStatusTitle" class="font-bold text-slate-800">Firebase Cloud Firestore සම්බන්ධතාව සක්‍රීයයි (Cloud Connected)</p>
+                        <p id="bannerStatusDesc" class="text-xs text-slate-500">ණය, ගෙවීම්, PIN සහ Logo Cloud Database එකේ ස්වයංක්‍රීයව sync වේ.</p>
+                    </div>
+                </div>
+                <span id="bannerStatusPill" class="self-start sm:self-center text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    CLOUD SYNC
+                </span>
+            </div>
+
+            <!-- Dashboard Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">මුළු ණය එකතුව</p>
+                        <p class="text-xs text-slate-400 mb-1">Total Outstanding Credit</p>
+                        <h2 id="statTotalCredit" class="text-2xl font-bold text-rose-600">Rs. 0.00</h2>
+                    </div>
+                    <div class="bg-rose-50 text-rose-600 p-3.5 rounded-2xl">
+                        <i class="fa-solid fa-hand-holding-dollar text-xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">ණය ගනුදෙනුකරුවන්</p>
+                        <p class="text-xs text-slate-400 mb-1">Customers with Credit</p>
+                        <h2 id="statCreditCustomers" class="text-2xl font-bold text-slate-800">0</h2>
+                    </div>
+                    <div class="bg-amber-50 text-amber-600 p-3.5 rounded-2xl">
+                        <i class="fa-solid fa-users text-xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">මුළු අයකරගත් මුදල</p>
+                        <p class="text-xs text-slate-400 mb-1">Total Collected</p>
+                        <h2 id="statTotalCollected" class="text-2xl font-bold text-emerald-600">Rs. 0.00</h2>
+                    </div>
+                    <div class="bg-emerald-50 text-emerald-600 p-3.5 rounded-2xl">
+                        <i class="fa-solid fa-circle-check text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Bar: Search, Filter, and Add Customer Button -->
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 space-y-3">
+                <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="renderCustomerList()" placeholder="අංකය (1, 2..), නම හෝ දුරකථන අංකය සොයන්න..." class="w-full pl-10 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                        <kbd class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono bg-slate-200/80 text-slate-500 px-1.5 py-0.5 rounded">/</kbd>
+                    </div>
+
+                    <button onclick="openAddCustomerModal()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shadow-sm flex items-center justify-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>නව පාරිභෝගිකයෙක්</span>
+                        <kbd class="hidden sm:inline-block text-[10px] font-mono bg-emerald-800/60 text-emerald-100 px-1.5 py-0.5 rounded">+</kbd>
+                    </button>
+                </div>
+
+                <!-- Balance & Visit / Payment Mode Filter Pills -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto">
+                        <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap bg-white text-emerald-700 shadow-xs">
+                            සියල්ල (All)
+                        </button>
+                        <button onclick="setFilter('credit')" id="filter-credit" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">
+                            ණය ඇති අය (Has Balance)
+                        </button>
+                        <button onclick="setFilter('settled')" id="filter-settled" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">
+                            ගෙවා අවසන් (Settled)
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-emerald-50/80 border border-emerald-200/70 p-1 rounded-xl overflow-x-auto">
+                        <button onclick="setVisitFilter('all_modes')" id="visit-filter-all_modes" class="visit-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap bg-emerald-600 text-white shadow-xs">
+                            සියල්ල (All)
+                        </button>
+                        <button onclick="setVisitFilter('to_prepare')" id="visit-filter-to_prepare" class="visit-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap text-amber-800 hover:bg-amber-100/80">
+                            <i class="fa-solid fa-clipboard-list mr-1"></i>තව හදන්න
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer List Container -->
+            <div id="customerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+            <!-- Empty State for Customer List -->
+            <div id="emptyCustomersState" class="hidden bg-white rounded-2xl border border-slate-200/80 p-10 text-center">
+                <div class="bg-slate-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <i class="fa-solid fa-address-book text-2xl"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-700 mb-1">පාරිභෝගිකයින් හමු නොවීය (No Customers Found)</h3>
+                <p class="text-sm text-slate-500 mb-5">නව ණය ගනුදෙනුකරුවෙකු එකතු කිරීමට පහත බොත්තම ඔබන්න.</p>
+                <button onclick="openAddCustomerModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>පළමු පාරිභෝගිකයා එකතු කරන්න</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: DAILY TRANSACTIONS VIEW ==================== -->
+        <div id="dailyView" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-day text-emerald-700"></i>
+                        <span>දෛනික ගනුදෙනු (Daily Transactions)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">තෝරාගත් දිනයේ සිදු වූ සියලුම ණය සහ ගෙවීම් විස්තර</p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <input type="date" id="dailyDatePicker" onchange="renderDailyTransactions()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button type="button" onclick="setDailyDateToday()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition">
+                        අද දින (Today)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daily Totals Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-rose-200/70">
+                    <p class="text-xs font-semibold text-rose-700">දිනේ මුළු ණය (Daily Credit)</p>
+                    <p id="dailyTotalCredit" class="text-2xl font-extrabold text-rose-600 mt-1">Rs. 0.00</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-emerald-200/70">
+                    <p class="text-xs font-semibold text-emerald-700">දිනේ මුළු ගෙවීම් (Daily Payments)</p>
+                    <p id="dailyTotalPaid" class="text-2xl font-extrabold text-emerald-600 mt-1">Rs. 0.00</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80">
+                    <p class="text-xs font-semibold text-slate-600">ශුද්ධ ණය වෙනස (Net Credit Change)</p>
+                    <p id="dailyNetChange" class="text-2xl font-extrabold text-slate-800 mt-1">Rs. 0.00</p>
+                </div>
+            </div>
+
+            <!-- Daily Transactions Table -->
+            <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">දිනේ ගනුදෙනු ලැයිස්තුව</h3>
+                    <span id="dailyTxCountBadge" class="bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1 rounded-lg">0 Entries</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/80">
+                                <th class="py-3 px-4 font-semibold"># No</th>
+                                <th class="py-3 px-4 font-semibold">පාරිභෝගිකයා (Customer)</th>
+                                <th class="py-3 px-4 font-semibold">විස්තරය (Description)</th>
+                                <th class="py-3 px-4 font-semibold text-right text-rose-600">ණය (+) Credit</th>
+                                <th class="py-3 px-4 font-semibold text-right text-emerald-600">ගෙවීම් (-) Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dailyTxTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div id="emptyDailyTxState" class="hidden p-8 text-center text-slate-400 text-sm">
+                    තෝරාගත් දිනයට ගනුදෙනු කිසිවක් සටහන් වී නොමැත.
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 3: CUSTOMER LEDGER DETAIL VIEW ==================== -->
+        <div id="ledgerView" class="hidden space-y-5">
+
+            <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                    <button onclick="showMainView()" class="text-slate-600 hover:text-emerald-700 font-semibold text-sm flex items-center gap-2 bg-slate-100 hover:bg-emerald-50 px-3.5 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>ආපසු (Back to List)</span>
+                    </button>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button onclick="openEditCustomerModal()" title="Edit Customer Details & Number" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span class="hidden sm:inline">Edit</span>
+                        </button>
+                        <button onclick="downloadCustomerStatementPDF()" title="Download Loan / Credit Statement PDF" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Statement PDF</span>
+                        </button>
+                        <button onclick="sendWhatsAppReminder()" title="Send WhatsApp Reminder & Statement Info" class="bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>WhatsApp</span>
+                        </button>
+                        <button onclick="confirmDeleteCustomer()" title="Delete Customer" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Customer Details & Current Balance -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="detailCustomerNumber" class="bg-emerald-100 text-emerald-800 font-bold text-sm px-2.5 py-1 rounded-lg border border-emerald-200">#1</span>
+                            <h2 id="detailCustomerName" class="text-xl sm:text-2xl font-bold text-slate-800">Customer Name</h2>
+                            <span id="detailCustomerModeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-800 border-amber-200 hidden">තව හදන්න</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-slate-500">
+                            <span id="detailCustomerPhone" class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-phone text-emerald-600 text-xs"></i> 07X XXXXXXX
+                            </span>
+                            <span id="detailCustomerNote" class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-location-dot text-slate-400 text-xs"></i> Address / Note
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/80 px-5 py-3 rounded-2xl text-left sm:text-right">
+                        <p class="text-xs font-semibold text-slate-500">ඉතිරි ණය ශේෂය (Current Balance)</p>
+                        <p id="detailCustomerBalance" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-0.5">Rs. 0.00</p>
+                    </div>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-slate-100">
+                    <button onclick="openTransactionModal('credit')" class="bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold py-3 px-4 rounded-xl transition shadow-xs flex items-center justify-center gap-2 text-sm sm:text-base">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>ණය එකතු කරන්න</span>
+                        <kbd class="hidden sm:inline-block text-[11px] font-mono bg-rose-800/60 text-rose-100 px-1.5 py-0.5 rounded">+</kbd>
+                    </button>
+                    <button onclick="openTransactionModal('payment')" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3 px-4 rounded-xl transition shadow-xs flex items-center justify-center gap-2 text-sm sm:text-base">
+                        <i class="fa-solid fa-minus-circle"></i>
+                        <span>ගෙවීමක් සටහන් කරන්න</span>
+                        <kbd class="hidden sm:inline-block text-[11px] font-mono bg-emerald-800/60 text-emerald-100 px-1.5 py-0.5 rounded">-</kbd>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Transaction History Section -->
+            <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">ගනුදෙනු ඉතිහාසය (Transaction History)</h3>
+                        <p class="text-xs text-slate-400">සියලුම ණය ගැනීම් සහ ගෙවීම් විස්තර</p>
+                    </div>
+                    <span id="transactionCountBadge" class="bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1 rounded-lg">0 Transactions</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/80">
+                                <th class="py-3 px-4 font-semibold">දිනය (Date)</th>
+                                <th class="py-3 px-4 font-semibold">විස්තරය (Description)</th>
+                                <th class="py-3 px-4 font-semibold text-right text-rose-600">ණය (+) Credit</th>
+                                <th class="py-3 px-4 font-semibold text-right text-emerald-600">ගෙවීම් (-) Paid</th>
+                                <th class="py-3 px-4 font-semibold text-right">ශේෂය (Balance)</th>
+                                <th class="py-3 px-4 font-semibold text-center w-12"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div id="emptyTransactionsState" class="hidden p-8 text-center text-slate-400 text-sm">
+                    තවමත් ගනුදෙනු කිසිවක් සටහන් කර නොමැත. (No transactions recorded yet.)
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400 border-t border-slate-200/60 mt-auto">
+        Thilakarathna Stores (වේදිනිගම) • 070 237 8397 • Digital ණය පොත • Shortcuts: <kbd class="bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded font-mono">/</kbd> Search • <kbd class="bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded font-mono">+</kbd> Add • <kbd class="bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded font-mono">Enter</kbd> Save • <kbd class="bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded font-mono">Esc</kbd> Close
+    </footer>
+
+    <!-- ==================== MODAL 1: ADD / EDIT CUSTOMER ==================== -->
+    <div id="addCustomerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 id="customerModalTitle" class="text-lg font-bold text-slate-800">නව පාරිභෝගිකයෙක් (New Customer)</h3>
+                    <p id="customerModalSubtitle" class="text-xs text-slate-500">අංකය සහ විස්තර ඇතුළත් කර Enter ඔබන්න</p>
+                </div>
+                <button onclick="closeAddCustomerModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="addCustomerForm" onsubmit="handleSaveCustomer(event)" class="space-y-4">
+                <input type="hidden" id="editCustomerId" value="">
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-1">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">අංකය (No.) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="custNumber" min="1" required oninput="checkDuplicateCustomerNumber()" placeholder="1" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">නම (Customer Name) <span class="text-rose-500">*</span></label>
+                        <input type="text" id="custName" required placeholder="උදා: කමල් පෙරේරා" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                </div>
+                <p id="duplicateNumberWarning" class="hidden text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg font-medium">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> මෙම අංකය දැනටමත් වෙනත් පාරිභෝගිකයෙකුට ඇත!
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">දුරකථන අංකය (Phone)</label>
+                        <input type="tel" id="custPhone" placeholder="උදා: 0771234567" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">පැමිණීමේ / සටහන් ක්‍රමය</label>
+                        <select id="custVisitMode" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                            <option value="standard">සාමාන්‍ය (Standard)</option>
+                            <option value="to_prepare">තව හදන්න (Pending / Prepare)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ලිපිනය / සටහන (Address / Note)</label>
+                    <input type="text" id="custNote" placeholder="උදා: පන්සල පාර / ස්ථිර පාරිභෝගික" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+
+                <div id="initialCreditFieldWrapper">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ආරම්භක ණය මුදල - LKR (Initial Credit - Optional)</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">Rs.</span>
+                        <input type="number" id="custInitialCredit" step="0.01" min="0" placeholder="0.00" class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeAddCustomerModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        අවලංගු කරන්න <span class="text-[10px] opacity-70">[Esc]</span>
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5">
+                        <span>සුරකින්න (Save)</span>
+                        <kbd class="text-[10px] bg-emerald-800/60 px-1.5 py-0.5 rounded font-mono">Enter</kbd>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: ADD TRANSACTION (CREDIT / PAYMENT) ==================== -->
+    <div id="transactionModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 id="txModalTitle" class="text-lg font-bold text-slate-800">ණය එකතු කරන්න (Add Credit)</h3>
+                    <p id="txModalSubtitle" class="text-xs text-slate-500">ගනුදෙනු විස්තර ඇතුළත් කරන්න</p>
+                </div>
+                <button onclick="closeTransactionModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="transactionForm" onsubmit="handleSaveTransaction(event)" class="space-y-4">
+                <input type="hidden" id="txType" value="credit">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">මුදල - LKR (Amount) <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">Rs.</span>
+                        <input type="number" id="txAmount" required step="0.01" min="0.01" placeholder="0.00" class="w-full pl-11 pr-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">දිනය (Date) <span class="text-rose-500">*</span></label>
+                    <input type="date" id="txDate" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">භාණ්ඩ විස්තරය / සටහන (Item / Note)</label>
+                    <input type="text" id="txNote" placeholder="උදා: හාල් 5kg, සීනි 2kg / මුදලින් ගෙවීම" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeTransactionModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        අවලංගු කරන්න <span class="text-[10px] opacity-70">[Esc]</span>
+                    </button>
+                    <button type="submit" id="txSubmitBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+                        ණය එකතු කරන්න [Enter]
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: CHANGE PIN ==================== -->
+    <div id="changePinModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">PIN අංකය වෙනස් කරන්න</h3>
+                    <p class="text-xs text-slate-500">Cloud Sync + Change Daily Login PIN</p>
+                </div>
+                <button onclick="closeChangePinModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleChangePin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">වත්මන් PIN අංකය (Current PIN)</label>
+                    <input type="password" id="currentPinInput" inputmode="numeric" maxlength="6" required placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">නව PIN අංකය (New PIN - 4 to 6 digits)</label>
+                    <input type="password" id="newPinInput" inputmode="numeric" minlength="4" maxlength="6" required placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                    <button type="button" onclick="closeChangePinModal(); openForgotPinModal();" class="text-xs font-semibold text-emerald-700 hover:underline">
+                        PIN අමතකද? (OTP Reset)
+                    </button>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeChangePinModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        අවලංගු කරන්න
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm">
+                        PIN සුරකින්න
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: FORGOT PIN + OTP (+94702378397) ==================== -->
+    <div id="forgotPinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Forgot PIN • OTP Reset</h3>
+                    <p class="text-xs text-slate-500">Shop Number: <strong>+94 70 237 8397</strong></p>
+                </div>
+                <button onclick="closeForgotPinModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                    <p class="font-semibold">OTP SMS Verification (+94702378397)</p>
+                    <p class="text-emerald-800/90 mt-0.5">Firebase Phone Auth සක්‍රීය නම් SMS OTP එකක් එවයි; SMS quota/config නොමැති නම් test verification code එකක් භාවිත කළ හැක.</p>
+                </div>
+
+                <button type="button" id="sendOtpBtn" onclick="requestOtpForShopNumber()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>0702378397 වෙත OTP යවන්න</span>
+                </button>
+
+                <div id="otpStepSection" class="space-y-3 pt-2 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">OTP කේතය (OTP Code)</label>
+                        <input type="text" id="otpCodeInput" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">නව PIN අංකය (New PIN - 4 to 6 digits)</label>
+                        <input type="password" id="otpNewPinInput" inputmode="numeric" minlength="4" maxlength="6" placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    </div>
+                    <button type="button" onclick="verifyOtpAndResetPin()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                        OTP තහවුරු කර PIN Reset කරන්න
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: PIN VERIFICATION FOR LOGO CHANGE ==================== -->
+    <div id="verifyPinForLogoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">PIN ඇතුළත් කර Logo වෙනස් කරන්න</h3>
+                    <p class="text-xs text-slate-500">Logo update කිරීමට PIN verify අවශ්‍යයි</p>
+                </div>
+                <button onclick="closeVerifyPinForLogoModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleVerifyPinForLogo(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">PIN අංකය (Enter PIN)</label>
+                    <input type="password" id="logoAuthPinInput" inputmode="numeric" maxlength="6" required placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-lg tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeVerifyPinForLogoModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        අවලංගු කරන්න
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+                        තහවුරු කර Logo තෝරන්න
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: ANDROID APK & WINDOWS SETUP GUIDE ==================== -->
+    <div id="appSetupGuideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Android APK & Windows භාවිත මාර්ගෝපදේශය</h3>
+                    <p class="text-xs text-slate-500">Offline-first + Cloud Sync Setup</p>
+                </div>
+                <button onclick="closeAppSetupGuideModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm text-slate-700">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+                    <p class="font-bold text-slate-800"><i class="fa-brands fa-android text-emerald-700 mr-1.5"></i>Android (.apk) Build කිරීම (Capacitor):</p>
+                    <p class="text-slate-600">1. <code class="bg-slate-200/80 px-1.5 py-0.5 rounded">www</code> folder එක ඇතුළට <code class="bg-slate-200/80 px-1.5 py-0.5 rounded">digital_credit_book_2.html</code> (index.html ලෙස) සහ <code class="bg-slate-200/80 px-1.5 py-0.5 rounded">Thilakarathnastlogo.png</code> දමන්න.</p>
+                    <p class="text-slate-600">2. <code class="bg-slate-200/80 px-1.5 py-0.5 rounded">npm install @capacitor/core @capacitor/cli @capacitor/android</code> run කර <code class="bg-slate-200/80 px-1.5 py-0.5 rounded">npx cap add android</code> හරහා Android Studio වලින් APK build කරන්න.</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+                    <p class="font-bold text-slate-800"><i class="fa-brands fa-windows text-sky-700 mr-1.5"></i>Windows භාවිතය:</p>
+                    <p class="text-slate-600">Windows PC එකේ browser එකෙන් කෙළින්ම open කරන්න හෝ Edge/Chrome හරහා <strong>Install as App / Shortcut</strong> ලෙස pin කරගන්න. Offline cache + Firestore sync දෙකම ක්‍රියා කරයි.</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-4 mt-4 border-t border-slate-100">
+                <button onclick="closeAppSetupGuideModal()" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+                    හරි (Close)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FIREBASE CLOUD FIRESTORE & AUTH INTEGRATION ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot,
+            writeBatch
+        } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+        import {
+            getAuth,
+            RecaptchaVerifier,
+            signInWithPhoneNumber
+        } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyC5Y8Idj87F5JiImSa8bUrswItgtXaZoKU",
+            authDomain: "thilakarathna-stores-ledger.firebaseapp.com",
+            projectId: "thilakarathna-stores-ledger",
+            storageBucket: "thilakarathna-stores-ledger.firebasestorage.app",
+            messagingSenderId: "780936499837",
+            appId: "1:780936499837:web:f0d1c26122e5b162529714",
+            measurementId: "G-50KYFVTM0Q"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const customersCol = collection(db, "customers");
+        const securityDocRef = doc(db, "settings", "app_security");
+
+        window.cloudDB = {
+            async upsertCustomer(customer) {
+                const ref = doc(db, "customers", String(customer.id));
+                await setDoc(ref, customer, { merge: true });
+            },
+            async removeCustomer(customerId) {
+                const ref = doc(db, "customers", String(customerId));
+                await deleteDoc(ref);
+            },
+            async replaceAllCustomers(customerList) {
+                const batch = writeBatch(db);
+                (window.__latestCustomers || []).forEach(existing => {
+                    batch.delete(doc(db, "customers", String(existing.id)));
+                });
+                customerList.forEach(c => {
+                    batch.set(doc(db, "customers", String(c.id)), c);
+                });
+                await batch.commit();
+            },
+            subscribeCustomers(onUpdate, onError) {
+                return onSnapshot(
+                    customersCol,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach(d => {
+                            list.push({ id: d.id, ...d.data() });
+                        });
+                        window.__latestCustomers = list;
+                        onUpdate(list);
+                    },
+                    (err) => {
+                        console.error("Firestore subscription error:", err);
+                        if (onError) onError(err);
+                    }
+                );
+            },
+            async saveSecuritySettings(payload) {
+                await setDoc(securityDocRef, {
+                    ...payload,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            },
+            subscribeSecuritySettings(onUpdate) {
+                return onSnapshot(securityDocRef, (snap) => {
+                    if (snap.exists()) {
+                        onUpdate(snap.data());
+                    }
+                }, (err) => {
+                    console.warn("Security settings listener fallback:", err);
+                });
+            },
+            async sendShopPhoneOTP(phoneE164) {
+                if (!window.recaptchaVerifier) {
+                    window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {
+                        size: "invisible"
+                    });
+                }
+                const confirmationResult = await signInWithPhoneNumber(auth, phoneE164, window.recaptchaVerifier);
+                window.__otpConfirmationResult = confirmationResult;
+                return true;
+            },
+            async confirmShopPhoneOTP(code) {
+                if (!window.__otpConfirmationResult) {
+                    throw new Error("NO_CONFIRMATION");
+                }
+                await window.__otpConfirmationResult.confirm(code);
+                return true;
+            }
+        };
+
+        window.dispatchEvent(new Event("firebase-cloud-ready"));
+    </script>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==================== STATE MANAGEMENT ====================
+        const STORAGE_KEY = 'shop_digital_naya_potha_v1';
+        const PIN_CODE_KEY = 'shop_naya_potha_pin';
+        const PIN_UNLOCK_DATE_KEY = 'shop_naya_potha_unlocked_date';
+        const CUSTOM_LOGO_KEY = 'shop_naya_potha_custom_logo';
+        const SHOP_PHONE_E164 = '+94702378397';
+        const SHOP_PHONE_DISPLAY = '070 237 8397';
+        const DEFAULT_PIN = '1234';
+
+        const DEFAULT_LOGO_SVG_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220">
+                <defs>
+                    <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#15803d"/>
+                        <stop offset="100%" stop-color="#14532d"/>
+                    </linearGradient>
+                    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#65a30d"/>
+                        <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                </defs>
+                <path d="M 76 62 C 76 18, 134 18, 134 62" fill="none" stroke="url(#gGrad)" stroke-width="11" stroke-linecap="round"/>
+                <path d="M 46 58 L 164 78 L 164 102 L 66 86 L 66 174 L 106 172 L 106 188 L 36 194 L 46 58 Z" fill="url(#gGrad)"/>
+                <path d="M 32 86 C 6 124, 34 166, 96 170 C 62 162, 34 134, 42 98 Z" fill="#15803d"/>
+                <path d="M 72 114 L 88 114 L 102 166 L 174 166 L 188 124 L 102 124" fill="none" stroke="url(#gGrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="114" cy="180" r="10" fill="#14532d"/>
+                <circle cx="164" cy="180" r="10" fill="#14532d"/>
+                <rect x="114" y="102" width="14" height="14" rx="3" fill="url(#boxGrad)"/>
+                <rect x="134" y="84" width="16" height="16" rx="3" fill="url(#boxGrad)"/>
+                <rect x="156" y="72" width="20" height="20" rx="4" fill="url(#boxGrad)"/>
+                <rect x="142" y="108" width="12" height="12" rx="2.5" fill="url(#boxGrad)"/>
+                <rect x="164" y="102" width="11" height="11" rx="2.5" fill="url(#boxGrad)"/>
+                <rect x="182" y="88" width="11" height="11" rx="2.5" fill="url(#boxGrad)"/>
+                <rect x="176" y="108" width="14" height="14" rx="3" fill="url(#boxGrad)"/>
+                <path d="M 176 82 L 248 82 L 242 104 L 170 104 Z" fill="url(#gGrad)"/>
+                <text x="209" y="98" text-anchor="middle" fill="#dcfce7" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="14" letter-spacing="0.8">ONLINE</text>
+            </svg>
+        `);
+
+        let customers = [];
+        let currentFilter = 'all';
+        let currentVisitFilter = 'all_modes';
+        let currentTopTab = 'customers';
+        let activeCustomerId = null;
+        let pendingConfirmCallback = null;
+        let hasSeededInitialCloudData = false;
+        let isLogoPinVerified = false;
+        let fallbackOtpCode = null;
+        let cloudPinValue = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setDailyDateToday();
+            applyShopLogo();
+            setupOnlineStatusListener();
+            checkDailyPinLock();
+            loadCachedData();
+            renderDashboard();
+            renderCustomerList();
+            renderDailyTransactions();
+            setupKeyboardShortcuts();
+
+            if (window.cloudDB) {
+                initCloudListeners();
+            } else {
+                window.addEventListener('firebase-cloud-ready', initCloudListeners, { once: true });
+            }
+        });
+
+        function initCloudListeners() {
+            if (!window.cloudDB) return;
+
+            window.cloudDB.subscribeCustomers(
+                (cloudList) => {
+                    if (cloudList.length === 0 && !hasSeededInitialCloudData && customers.length > 0 && navigator.onLine) {
+                        hasSeededInitialCloudData = true;
+                        window.cloudDB.replaceAllCustomers(customers).catch(() => {});
+                        return;
+                    }
+                    hasSeededInitialCloudData = true;
+                    customers = normalizeCustomerList(cloudList);
+                    saveCacheOnly();
+                    renderDashboard();
+                    renderCustomerList();
+                    renderDailyTransactions();
+                    if (activeCustomerId) {
+                        renderLedgerDetail();
+                    }
+                },
+                () => {
+                    showToast('Cloud සම්බන්ධතාව පරීක්ෂා කරන්න (Firestore Rules / Network)', 'error');
+                }
+            );
+
+            window.cloudDB.subscribeSecuritySettings((sec) => {
+                if (sec.pin && /^\d{4,6}$/.test(String(sec.pin))) {
+                    cloudPinValue = String(sec.pin);
+                    localStorage.setItem(PIN_CODE_KEY, cloudPinValue);
+                    document.getElementById('defaultPinHint').classList.add('hidden');
+                }
+                if (sec.customLogoDataUrl) {
+                    try {
+                        localStorage.setItem(CUSTOM_LOGO_KEY, sec.customLogoDataUrl);
+                        applyShopLogo();
+                    } catch (e) {
+                        console.warn("Could not cache cloud logo locally:", e);
+                    }
+                }
+            });
+        }
+
+        function normalizeCustomerList(list) {
+            const copy = list.map(c => ({
+                ...c,
+                transactions: Array.isArray(c.transactions) ? c.transactions : [],
+                visitMode: c.visitMode === 'to_prepare' ? 'to_prepare' : 'standard'
+            }));
+            let maxNum = 0;
+            copy.forEach(c => {
+                if (c.customerNumber && Number(c.customerNumber) > maxNum) {
+                    maxNum = Number(c.customerNumber);
+                }
+            });
+            copy.forEach(c => {
+                if (!c.customerNumber) {
+                    maxNum++;
+                    c.customerNumber = maxNum;
+                }
+            });
+            return copy;
+        }
+
+        // ==================== TOP SECTION SWITCHER (CUSTOMERS / DAILY) ====================
+        function switchTopSection(tab) {
+            currentTopTab = tab;
+            activeCustomerId = null;
+
+            const navCust = document.getElementById('navTabCustomers');
+            const navDaily = document.getElementById('navTabDaily');
+
+            if (tab === 'daily') {
+                navDaily.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 shadow-xs transition flex items-center gap-2 whitespace-nowrap';
+                navCust.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-50 hover:bg-emerald-700 transition flex items-center gap-2 whitespace-nowrap';
+
+                document.getElementById('mainView').classList.add('hidden');
+                document.getElementById('ledgerView').classList.add('hidden');
+                document.getElementById('dailyView').classList.remove('hidden');
+                renderDailyTransactions();
+            } else {
+                navCust.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 shadow-xs transition flex items-center gap-2 whitespace-nowrap';
+                navDaily.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-50 hover:bg-emerald-700 transition flex items-center gap-2 whitespace-nowrap';
+
+                document.getElementById('dailyView').classList.add('hidden');
+                document.getElementById('ledgerView').classList.add('hidden');
+                document.getElementById('mainView').classList.remove('hidden');
+                renderDashboard();
+                renderCustomerList();
+            }
+        }
+
+        function setDailyDateToday() {
+            const picker = document.getElementById('dailyDatePicker');
+            if (picker) {
+                picker.value = getTodayDateString();
+                renderDailyTransactions();
+            }
+        }
+
+        function renderDailyTransactions() {
+            const picker = document.getElementById('dailyDatePicker');
+            const targetDate = (picker && picker.value) ? picker.value : getTodayDateString();
+
+            let dayCredit = 0;
+            let dayPaid = 0;
+            const entries = [];
+
+            customers.forEach(cust => {
+                (cust.transactions || []).forEach(tx => {
+                    if (tx.date === targetDate) {
+                        const amt = parseFloat(tx.amount) || 0;
+                        if (tx.type === 'credit') dayCredit += amt;
+                        if (tx.type === 'payment') dayPaid += amt;
+
+                        entries.push({
+                            customerId: cust.id,
+                            customerNumber: cust.customerNumber || '-',
+                            customerName: cust.name || '',
+                            type: tx.type,
+                            amount: amt,
+                            note: tx.note || (tx.type === 'credit' ? 'ණයට ගැනීම' : 'මුදල් ගෙවීම')
+                        });
+                    }
+                });
+            });
+
+            const netChange = dayCredit - dayPaid;
+            document.getElementById('dailyTotalCredit').textContent = formatLKR(dayCredit);
+            document.getElementById('dailyTotalPaid').textContent = formatLKR(dayPaid);
+            const netEl = document.getElementById('dailyNetChange');
+            netEl.textContent = (netChange >= 0 ? '+' : '-') + formatLKR(Math.abs(netChange));
+            netEl.className = `text-2xl font-extrabold mt-1 ${netChange > 0 ? 'text-rose-600' : netChange < 0 ? 'text-emerald-600' : 'text-slate-800'}`;
+
+            document.getElementById('dailyTxCountBadge').textContent = `${entries.length} Entries`;
+
+            const tbody = document.getElementById('dailyTxTableBody');
+            const emptyEl = document.getElementById('emptyDailyTxState');
+
+            if (entries.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            tbody.innerHTML = entries.map(item => {
+                const isCredit = item.type === 'credit';
+                return `
+                    <tr onclick="openCustomerLedger('${escapeHTML(item.customerId)}')" class="hover:bg-emerald-50/50 transition cursor-pointer">
+                        <td class="py-3 px-4 font-bold text-emerald-800 whitespace-nowrap">#${escapeHTML(String(item.customerNumber))}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">${escapeHTML(item.customerName)}</td>
+                        <td class="py-3 px-4 text-slate-600">${escapeHTML(item.note)}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-rose-600 whitespace-nowrap">${isCredit ? formatLKR(item.amount) : '-'}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">${!isCredit ? formatLKR(item.amount) : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== SHOP LOGO HANDLING (CLOUD + PIN PROTECTED) ====================
+        function applyShopLogo() {
+            const customLogo = localStorage.getItem(CUSTOM_LOGO_KEY);
+            const logoSrc = customLogo || 'Thilakarathnastlogo.png';
+            document.querySelectorAll('.shop-logo-img').forEach(img => {
+                img.onerror = function () {
+                    if (this.dataset.fallbackApplied) {
+                        this.style.display = 'none';
+                        if (this.nextElementSibling) {
+                            this.nextElementSibling.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                    this.dataset.fallbackApplied = '1';
+                    this.src = DEFAULT_LOGO_SVG_DATA_URI;
+                };
+                img.dataset.fallbackApplied = '';
+                img.style.display = '';
+                if (img.nextElementSibling) {
+                    img.nextElementSibling.classList.add('hidden');
+                }
+                img.src = logoSrc;
+            });
+        }
+
+        function requestPinForLogoChange() {
+            isLogoPinVerified = false;
+            document.getElementById('logoAuthPinInput').value = '';
+            const modal = document.getElementById('verifyPinForLogoModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('logoAuthPinInput').focus(), 50);
+        }
+
+        function closeVerifyPinForLogoModal() {
+            const modal = document.getElementById('verifyPinForLogoModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleVerifyPinForLogo(e) {
+            e.preventDefault();
+            const entered = document.getElementById('logoAuthPinInput').value.trim();
+            if (entered !== getSavedPin()) {
+                showToast('වැරදි PIN අංකයකි! Logo වෙනස් කිරීමට නොහැක.', 'error');
+                document.getElementById('logoAuthPinInput').value = '';
+                document.getElementById('logoAuthPinInput').focus();
+                return;
+            }
+            isLogoPinVerified = true;
+            closeVerifyPinForLogoModal();
+            showToast('PIN තහවුරු විය — දැන් Logo පින්තූරය තෝරන්න.');
+            document.getElementById('logoUploadInput').click();
+        }
+
+        function handleCustomLogoUpload(event) {
+            if (!isLogoPinVerified) {
+                showToast('පළමුව PIN ඇතුළත් කර verify කරන්න.', 'error');
+                event.target.value = '';
+                return;
+            }
+            isLogoPinVerified = false;
+
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('කරුණාකර පින්තූරයක් (Image file) තෝරන්න.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                const dataUrl = e.target.result;
+                try {
+                    localStorage.setItem(CUSTOM_LOGO_KEY, dataUrl);
+                    applyShopLogo();
+                    if (window.cloudDB && navigator.onLine) {
+                        await window.cloudDB.saveSecuritySettings({ customLogoDataUrl: dataUrl });
+                    }
+                    showToast('Logo එක සුරැකී Cloud වෙත sync කරන ලදී!');
+                } catch (err) {
+                    showToast('Logo එක සුරැකීමේ දෝෂයකි (File size may exceed Firestore limit).', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ==================== ONLINE / OFFLINE STATUS INDICATOR ====================
+        function setupOnlineStatusListener() {
+            updateOnlineStatusUI();
+            window.addEventListener('online', () => {
+                updateOnlineStatusUI();
+                showToast('ඔන්ලයින් ඉන්ටනෙට් සම්බන්ධතාව නැවත සක්‍රීය විය! (Online)');
+            });
+            window.addEventListener('offline', () => {
+                updateOnlineStatusUI();
+                showToast('ඉන්ටනෙට් විසන්ධි විය - Offline cache සක්‍රීයයි', 'error');
+            });
+        }
+
+        function updateOnlineStatusUI() {
+            const isOnline = navigator.onLine;
+            const badge = document.getElementById('onlineStatusBadge');
+            const dot = document.getElementById('onlineStatusDot');
+            const text = document.getElementById('onlineStatusText');
+
+            const banner = document.getElementById('connectionBanner');
+            const bannerIcon = document.getElementById('bannerStatusIcon');
+            const bannerTitle = document.getElementById('bannerStatusTitle');
+            const bannerDesc = document.getElementById('bannerStatusDesc');
+            const bannerPill = document.getElementById('bannerStatusPill');
+
+            if (isOnline) {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-900/60 text-emerald-100 border border-emerald-400/30 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+                text.textContent = 'ඔන්ලයින් (Online)';
+
+                if (banner) {
+                    banner.className = 'bg-white border border-emerald-200 rounded-2xl px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm';
+                    bannerIcon.className = 'w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+                    bannerIcon.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i>';
+                    bannerTitle.textContent = 'Firebase Cloud Firestore සම්බන්ධතාව සක්‍රීයයි (Cloud Connected)';
+                    bannerDesc.textContent = 'ණය, ගෙවීම්, PIN සහ Logo Cloud Database එකේ ස්වයංක්‍රීයව sync වේ.';
+                    bannerPill.className = 'self-start sm:self-center text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    bannerPill.textContent = 'CLOUD SYNC';
+                }
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-950/70 text-amber-200 border border-amber-400/40 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = 'ඔෆ්ලයින් (Offline)';
+
+                if (banner) {
+                    banner.className = 'bg-amber-50/70 border border-amber-300 rounded-2xl px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm';
+                    bannerIcon.className = 'w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0';
+                    bannerIcon.innerHTML = '<i class="fa-solid fa-wifi-slash"></i>';
+                    bannerTitle.textContent = 'දැනට ඔෆ්ලයින් මාදිලියේ ඇත (Offline Mode)';
+                    bannerDesc.textContent = 'Local cache දත්ත පෙන්වයි; Internet ආ විගස Cloud sync වේ.';
+                    bannerPill.className = 'self-start sm:self-center text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                    bannerPill.textContent = 'OFFLINE CACHE';
+                }
+            }
+        }
+
+        // ==================== DAILY PIN LOCK, CLOUD SYNC & OTP RESET ====================
+        function getSavedPin() {
+            return cloudPinValue || localStorage.getItem(PIN_CODE_KEY) || DEFAULT_PIN;
+        }
+
+        function checkDailyPinLock() {
+            const today = getTodayDateString();
+            const unlockedDate = localStorage.getItem(PIN_UNLOCK_DATE_KEY);
+            const lockScreen = document.getElementById('pinLockScreen');
+
+            const isDefault = !localStorage.getItem(PIN_CODE_KEY) && !cloudPinValue;
+            document.getElementById('defaultPinHint').classList.toggle('hidden', !isDefault);
+
+            if (unlockedDate !== today) {
+                lockScreen.classList.remove('hidden');
+                lockScreen.classList.add('flex');
+                setTimeout(() => document.getElementById('pinUnlockInput').focus(), 100);
+            } else {
+                lockScreen.classList.add('hidden');
+                lockScreen.classList.remove('flex');
+            }
+        }
+
+        function handlePinUnlock(e) {
+            e.preventDefault();
+            const entered = document.getElementById('pinUnlockInput').value.trim();
+            const savedPin = getSavedPin();
+            const errorEl = document.getElementById('pinErrorMsg');
+
+            if (entered === savedPin) {
+                localStorage.setItem(PIN_CODE_KEY, savedPin);
+                localStorage.setItem(PIN_UNLOCK_DATE_KEY, getTodayDateString());
+                document.getElementById('pinUnlockInput').value = '';
+                errorEl.classList.add('hidden');
+                const lockScreen = document.getElementById('pinLockScreen');
+                lockScreen.classList.add('hidden');
+                lockScreen.classList.remove('flex');
+                showToast('අද දිනය සඳහා පිවිසීම සාර්ථකයි!');
+            } else {
+                errorEl.classList.remove('hidden');
+                document.getElementById('pinUnlockInput').value = '';
+                document.getElementById('pinUnlockInput').focus();
+            }
+        }
+
+        function lockAppNow() {
+            localStorage.removeItem(PIN_UNLOCK_DATE_KEY);
+            checkDailyPinLock();
+            showToast('ණය පොත අගුළු දමන ලදී (Locked)');
+        }
+
+        function openChangePinModal() {
+            document.getElementById('currentPinInput').value = '';
+            document.getElementById('newPinInput').value = '';
+            const modal = document.getElementById('changePinModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('currentPinInput').focus(), 50);
+        }
+
+        function closeChangePinModal() {
+            const modal = document.getElementById('changePinModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function applyAndSyncNewPin(newPin) {
+            localStorage.setItem(PIN_CODE_KEY, newPin);
+            localStorage.setItem(PIN_UNLOCK_DATE_KEY, getTodayDateString());
+            cloudPinValue = newPin;
+            document.getElementById('defaultPinHint').classList.add('hidden');
+
+            if (window.cloudDB && navigator.onLine) {
+                try {
+                    await window.cloudDB.saveSecuritySettings({ pin: newPin });
+                    showToast('නව PIN අංකය සියලුම devices වලට Cloud sync විය!');
+                    return;
+                } catch (err) {
+                    console.warn("Cloud PIN save error:", err);
+                }
+            }
+            showToast('නව PIN අංකය සුරකින ලදී (Internet ආ විගස Cloud sync වේ).');
+        }
+
+        async function handleChangePin(e) {
+            e.preventDefault();
+            const currentEntered = document.getElementById('currentPinInput').value.trim();
+            const newPin = document.getElementById('newPinInput').value.trim();
+
+            if (currentEntered !== getSavedPin()) {
+                showToast('වත්මන් PIN අංකය වැරදියි!', 'error');
+                document.getElementById('currentPinInput').focus();
+                return;
+            }
+            if (!/^\d{4,6}$/.test(newPin)) {
+                showToast('නව PIN අංකය ඉලක්කම් 4-6 අතර විය යුතුය.', 'error');
+                return;
+            }
+
+            closeChangePinModal();
+            await applyAndSyncNewPin(newPin);
+        }
+
+        function openForgotPinModal() {
+            document.getElementById('otpCodeInput').value = '';
+            document.getElementById('otpNewPinInput').value = '';
+            const modal = document.getElementById('forgotPinModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeForgotPinModal() {
+            const modal = document.getElementById('forgotPinModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function requestOtpForShopNumber() {
+            if (!navigator.onLine) {
+                showToast('OTP යැවීමට Internet සම්බන්ධතාව අවශ්‍යයි.', 'error');
+                return;
+            }
+            const btn = document.getElementById('sendOtpBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>OTP යවමින් පවතී...</span>';
+
+            try {
+                if (window.cloudDB && window.cloudDB.sendShopPhoneOTP) {
+                    await window.cloudDB.sendShopPhoneOTP(SHOP_PHONE_E164);
+                    fallbackOtpCode = null;
+                    showToast(`${SHOP_PHONE_DISPLAY} වෙත SMS OTP යවන ලදී!`);
+                } else {
+                    throw new Error("AUTH_UNAVAILABLE");
+                }
+            } catch (err) {
+                // Fallback when Firebase Phone Auth billing/console config is not yet enabled
+                fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+                showToast(`Phone Auth config නොමැති බැවින් Test OTP: ${fallbackOtpCode}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>0702378397 වෙත OTP යවන්න</span>';
+            }
+        }
+
+        async function verifyOtpAndResetPin() {
+            const otpVal = document.getElementById('otpCodeInput').value.trim();
+            const newPin = document.getElementById('otpNewPinInput').value.trim();
+
+            if (!/^\d{4,6}$/.test(newPin)) {
+                showToast('නව PIN අංකය ඉලක්කම් 4-6 අතර විය යුතුය.', 'error');
+                return;
+            }
+            if (!otpVal) {
+                showToast('OTP කේතය ඇතුළත් කරන්න.', 'error');
+                return;
+            }
+
+            try {
+                if (fallbackOtpCode) {
+                    if (otpVal !== fallbackOtpCode) {
+                        showToast('OTP කේතය වැරදියි!', 'error');
+                        return;
+                    }
+                } else if (window.cloudDB && window.cloudDB.confirmShopPhoneOTP) {
+                    await window.cloudDB.confirmShopPhoneOTP(otpVal);
+                } else {
+                    showToast('පළමුව OTP ඉල්ලන්න.', 'error');
+                    return;
+                }
+
+                fallbackOtpCode = null;
+                closeForgotPinModal();
+                await applyAndSyncNewPin(newPin);
+                checkDailyPinLock();
+            } catch (err) {
+                showToast('OTP තහවුරු කිරීම අසාර්ථකයි. නැවත උත්සාහ කරන්න.', 'error');
+            }
+        }
+
+        function openAppSetupGuideModal() {
+            const modal = document.getElementById('appSetupGuideModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAppSetupGuideModal() {
+            const modal = document.getElementById('appSetupGuideModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== KEYBOARD SHORTCUTS ====================
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (!document.getElementById('pinLockScreen').classList.contains('hidden')) {
+                    return;
+                }
+
+                if (e.key === 'Escape') {
+                    closeAddCustomerModal();
+                    closeTransactionModal();
+                    closeChangePinModal();
+                    closeForgotPinModal();
+                    closeVerifyPinForLogoModal();
+                    closeAppSetupGuideModal();
+                    closeConfirmModal();
+                    return;
+                }
+
+                const tag = document.activeElement.tagName.toLowerCase();
+                const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+                const anyModalOpen = !document.getElementById('addCustomerModal').classList.contains('hidden') ||
+                    !document.getElementById('transactionModal').classList.contains('hidden') ||
+                    !document.getElementById('changePinModal').classList.contains('hidden') ||
+                    !document.getElementById('forgotPinModal').classList.contains('hidden') ||
+                    !document.getElementById('verifyPinForLogoModal').classList.contains('hidden') ||
+                    !document.getElementById('appSetupGuideModal').classList.contains('hidden') ||
+                    !document.getElementById('confirmModal').classList.contains('hidden');
+
+                if (anyModalOpen) return;
+
+                if ((e.key === '/' && !isTyping) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+                    e.preventDefault();
+                    if (activeCustomerId || currentTopTab !== 'customers') switchTopSection('customers');
+                    const searchEl = document.getElementById('searchInput');
+                    searchEl.focus();
+                    searchEl.select();
+                    return;
+                }
+
+                if (isTyping) return;
+
+                if (e.key === '+' || e.key === '=' || e.key.toLowerCase() === 'n') {
+                    e.preventDefault();
+                    if (activeCustomerId) {
+                        openTransactionModal('credit');
+                    } else {
+                        openAddCustomerModal();
+                    }
+                }
+
+                if (e.key === '-' && activeCustomerId) {
+                    e.preventDefault();
+                    openTransactionModal('payment');
+                }
+            });
+        }
+
+        // ==================== DATA PERSISTENCE (FIRESTORE + LOCAL CACHE) ====================
+        function loadCachedData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    customers = normalizeCustomerList(JSON.parse(raw));
+                } else {
+                    const today = getTodayDateString();
+                    customers = [
+                        {
+                            id: 'cust_sample_1',
+                            customerNumber: 1,
+                            name: 'සමන් කුමාර (Sample)',
+                            phone: '0771234567',
+                            note: 'පන්සල පාර, වේදිනිගම',
+                            visitMode: 'standard',
+                            createdAt: today,
+                            updatedAt: today,
+                            transactions: [
+                                {
+                                    id: 'tx_sample_1',
+                                    type: 'credit',
+                                    amount: 2500.00,
+                                    date: today,
+                                    note: 'හාල් 5kg, පරිප්පු 1kg, තේ කොළ'
+                                },
+                                {
+                                    id: 'tx_sample_2',
+                                    type: 'payment',
+                                    amount: 1000.00,
+                                    date: today,
+                                    note: 'මුදලින් ගෙවීම (Cash Payment)'
+                                }
+                            ]
+                        }
+                    ];
+                }
+            } catch (err) {
+                console.error('Error loading cache:', err);
+                customers = [];
+            }
+        }
+
+        function saveCacheOnly() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+            } catch (err) {
+                console.error('Cache write error:', err);
+            }
+        }
+
+        async function syncCustomerToCloud(customer) {
+            saveCacheOnly();
+            renderDashboard();
+            renderCustomerList();
+            renderDailyTransactions();
+            if (activeCustomerId === customer.id) {
+                renderLedgerDetail();
+            }
+            if (window.cloudDB) {
+                try {
+                    await window.cloudDB.upsertCustomer(customer);
+                } catch (err) {
+                    console.error('Cloud upsert error:', err);
+                    showToast('Cloud වෙත සුරැකීමේ දෝෂයකි (Local සුරැකුණි)', 'error');
+                }
+            }
+        }
+
+        async function deleteCustomerFromCloud(customerId) {
+            customers = customers.filter(c => c.id !== customerId);
+            saveCacheOnly();
+            renderDashboard();
+            renderCustomerList();
+            renderDailyTransactions();
+            if (window.cloudDB) {
+                try {
+                    await window.cloudDB.removeCustomer(customerId);
+                } catch (err) {
+                    console.error('Cloud delete error:', err);
+                    showToast('Cloud වෙතින් මැකීමේ දෝෂයකි', 'error');
+                }
+            }
+        }
+
+        function getNextCustomerNumber() {
+            if (customers.length === 0) return 1;
+            const maxNum = customers.reduce((max, c) => {
+                const n = parseInt(c.customerNumber, 10) || 0;
+                return n > max ? n : max;
+            }, 0);
+            return maxNum + 1;
+        }
+
+        // ==================== HELPER FUNCTIONS ====================
+        function formatLKR(amount) {
+            const num = parseFloat(amount) || 0;
+            return 'Rs. ' + num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function calculateCustomerStats(customer) {
+            let totalCredit = 0;
+            let totalPaid = 0;
+            (customer.transactions || []).forEach(tx => {
+                if (tx.type === 'credit') totalCredit += parseFloat(tx.amount) || 0;
+                if (tx.type === 'payment') totalPaid += parseFloat(tx.amount) || 0;
+            });
+            return {
+                totalCredit,
+                totalPaid,
+                balance: totalCredit - totalPaid
+            };
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            const iconClass = type === 'error' ? 'fa-circle-exclamation text-rose-200' : 'fa-circle-check text-emerald-400';
+
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // ==================== DASHBOARD & CUSTOMER LIST ====================
+        function renderDashboard() {
+            let grandTotalOutstanding = 0;
+            let grandTotalCollected = 0;
+            let customersWithCreditCount = 0;
+
+            customers.forEach(cust => {
+                const stats = calculateCustomerStats(cust);
+                if (stats.balance > 0) {
+                    grandTotalOutstanding += stats.balance;
+                    customersWithCreditCount++;
+                }
+                grandTotalCollected += stats.totalPaid;
+            });
+
+            document.getElementById('statTotalCredit').textContent = formatLKR(grandTotalOutstanding);
+            document.getElementById('statCreditCustomers').textContent = customersWithCreditCount;
+            document.getElementById('statTotalCollected').textContent = formatLKR(grandTotalCollected);
+        }
+
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-emerald-700', 'shadow-xs');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`filter-${filterType}`);
+            activeBtn.classList.add('bg-white', 'text-emerald-700', 'shadow-xs');
+            activeBtn.classList.remove('text-slate-600');
+            renderCustomerList();
+        }
+
+        function setVisitFilter(modeType) {
+            currentVisitFilter = modeType;
+            document.querySelectorAll('.visit-filter-btn').forEach(btn => {
+                btn.className = 'visit-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap text-slate-700 hover:bg-white/70';
+            });
+            const activeBtn = document.getElementById(`visit-filter-${modeType}`);
+            if (modeType === 'to_prepare') {
+                activeBtn.className = 'visit-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap bg-amber-600 text-white shadow-xs';
+            } else {
+                activeBtn.className = 'visit-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap bg-emerald-600 text-white shadow-xs';
+            }
+            renderCustomerList();
+        }
+
+        function renderCustomerList() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+            const container = document.getElementById('customerListContainer');
+            const emptyState = document.getElementById('emptyCustomersState');
+
+            const filtered = customers.filter(cust => {
+                const stats = calculateCustomerStats(cust);
+                const numStr = String(cust.customerNumber || '');
+                const matchesSearch = numStr === searchQuery ||
+                    ('#' + numStr) === searchQuery ||
+                    numStr.includes(searchQuery) ||
+                    (cust.name && cust.name.toLowerCase().includes(searchQuery)) ||
+                    (cust.phone && cust.phone.includes(searchQuery));
+                if (!matchesSearch) return false;
+
+                if (currentFilter === 'credit' && !(stats.balance > 0)) return false;
+                if (currentFilter === 'settled' && !(stats.balance <= 0)) return false;
+
+                const mode = cust.visitMode === 'to_prepare' ? 'to_prepare' : 'standard';
+                if (currentVisitFilter === 'to_prepare' && mode !== 'to_prepare') return false;
+
+                return true;
+            });
+
+            filtered.sort((a, b) => (Number(a.customerNumber) || 0) - (Number(b.customerNumber) || 0));
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.innerHTML = filtered.map(cust => {
+                const stats = calculateCustomerStats(cust);
+                const hasBalance = stats.balance > 0;
+                const balanceColor = hasBalance ? 'text-rose-600' : 'text-emerald-600';
+                const badgeBg = hasBalance ? 'bg-rose-50 text-rose-700 border-rose-200/60' : 'bg-emerald-50 text-emerald-700 border-emerald-200/60';
+                const badgeText = hasBalance ? 'ණය ඇත' : 'ගෙවා අවසන්';
+                const custNum = cust.customerNumber || '-';
+
+                const isToPrepare = cust.visitMode === 'to_prepare';
+                const modeBadge = isToPrepare
+                    ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border bg-amber-50 text-amber-800 border-amber-200 whitespace-nowrap">තව හදන්න</span>`
+                    : '';
+
+                return `
+                    <div onclick="openCustomerLedger('${escapeHTML(cust.id)}')" class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 hover:border-emerald-400 hover:shadow-md transition cursor-pointer flex items-center justify-between gap-3 group">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span class="bg-slate-100 group-hover:bg-emerald-100 text-slate-700 group-hover:text-emerald-800 font-bold text-xs px-2 py-0.5 rounded-md border border-slate-200/80 shrink-0 transition">#${escapeHTML(String(custNum))}</span>
+                                <h3 class="font-bold text-slate-800 text-base truncate group-hover:text-emerald-700 transition">${escapeHTML(cust.name)}</h3>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeBg} whitespace-nowrap">${badgeText}</span>
+                                ${modeBadge}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                ${cust.phone ? `<span><i class="fa-solid fa-phone text-slate-400 mr-1"></i>${escapeHTML(cust.phone)}</span>` : ''}
+                                <span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>${escapeHTML(cust.updatedAt || cust.createdAt || '')}</span>
+                            </div>
+                        </div>
+
+                        <div class="text-right shrink-0">
+                            <p class="text-[11px] text-slate-400 font-medium">ඉතිරි ණය</p>
+                            <p class="text-base sm:text-lg font-bold ${balanceColor}">${formatLKR(stats.balance)}</p>
+                        </div>
+                        <div class="text-slate-300 group-hover:text-emerald-600 transition pl-1">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== ADD / EDIT CUSTOMER MODAL ====================
+        function openAddCustomerModal() {
+            document.getElementById('addCustomerForm').reset();
+            document.getElementById('editCustomerId').value = '';
+            document.getElementById('customerModalTitle').textContent = 'නව පාරිභෝගිකයෙක් (New Customer)';
+            document.getElementById('customerModalSubtitle').textContent = 'අංකය සහ විස්තර ඇතුළත් කර Enter ඔබන්න';
+            document.getElementById('initialCreditFieldWrapper').classList.remove('hidden');
+            document.getElementById('duplicateNumberWarning').classList.add('hidden');
+            document.getElementById('custVisitMode').value = 'standard';
+
+            const nextNum = getNextCustomerNumber();
+            document.getElementById('custNumber').value = nextNum;
+
+            const modal = document.getElementById('addCustomerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('custName').focus(), 50);
+        }
+
+        function openEditCustomerModal() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+
+            document.getElementById('addCustomerForm').reset();
+            document.getElementById('editCustomerId').value = customer.id;
+            document.getElementById('customerModalTitle').textContent = 'පාරිභෝගික විස්තර වෙනස් කරන්න';
+            document.getElementById('customerModalSubtitle').textContent = 'අංකය, නම හෝ දුරකථන අංකය යාවත්කාලීන කරන්න';
+            document.getElementById('initialCreditFieldWrapper').classList.add('hidden');
+            document.getElementById('duplicateNumberWarning').classList.add('hidden');
+
+            document.getElementById('custNumber').value = customer.customerNumber || '';
+            document.getElementById('custName').value = customer.name || '';
+            document.getElementById('custPhone').value = customer.phone || '';
+            document.getElementById('custVisitMode').value = customer.visitMode === 'to_prepare' ? 'to_prepare' : 'standard';
+            document.getElementById('custNote').value = customer.note || '';
+
+            const modal = document.getElementById('addCustomerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('custNumber').focus(), 50);
+        }
+
+        function checkDuplicateCustomerNumber() {
+            const numVal = parseInt(document.getElementById('custNumber').value, 10);
+            const editId = document.getElementById('editCustomerId').value;
+            const warningEl = document.getElementById('duplicateNumberWarning');
+
+            if (!numVal) {
+                warningEl.classList.add('hidden');
+                return false;
+            }
+
+            const exists = customers.some(c => Number(c.customerNumber) === numVal && c.id !== editId);
+            warningEl.classList.toggle('hidden', !exists);
+            return exists;
+        }
+
+        function closeAddCustomerModal() {
+            const modal = document.getElementById('addCustomerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleSaveCustomer(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editCustomerId').value;
+            const customerNumber = parseInt(document.getElementById('custNumber').value, 10);
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const visitMode = document.getElementById('custVisitMode').value === 'to_prepare' ? 'to_prepare' : 'standard';
+            const note = document.getElementById('custNote').value.trim();
+            const initialCredit = parseFloat(document.getElementById('custInitialCredit').value) || 0;
+
+            if (!name || !customerNumber || customerNumber < 1) return;
+
+            if (checkDuplicateCustomerNumber()) {
+                showToast(`අංක ${customerNumber} දැනටමත් වෙනත් කෙනෙකුට භාවිතා කර ඇත!`, 'error');
+                document.getElementById('custNumber').focus();
+                return;
+            }
+
+            const today = getTodayDateString();
+
+            if (editId) {
+                const customer = customers.find(c => c.id === editId);
+                if (customer) {
+                    customer.customerNumber = customerNumber;
+                    customer.name = name;
+                    customer.phone = phone;
+                    customer.visitMode = visitMode;
+                    customer.note = note;
+                    customer.updatedAt = today;
+                    closeAddCustomerModal();
+                    await syncCustomerToCloud(customer);
+                    showToast('පාරිභෝගික විස්තර Cloud එකේ යාවත්කාලීන කරන ලදී!');
+                }
+                return;
+            }
+
+            const newCustomer = {
+                id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                customerNumber,
+                name,
+                phone,
+                visitMode,
+                note,
+                createdAt: today,
+                updatedAt: today,
+                transactions: []
+            };
+
+            if (initialCredit > 0) {
+                newCustomer.transactions.push({
+                    id: 'tx_' + (Date.now() + 1),
+                    type: 'credit',
+                    amount: initialCredit,
+                    date: today,
+                    note: 'ආරම්භක ණය ශේෂය (Opening Balance)'
+                });
+            }
+
+            customers.push(newCustomer);
+            closeAddCustomerModal();
+            await syncCustomerToCloud(newCustomer);
+            showToast(`#${customerNumber} ${name} Cloud එකට එකතු කරන ලදී!`);
+        }
+
+        // ==================== CUSTOMER LEDGER DETAIL VIEW ====================
+        function showMainView() {
+            activeCustomerId = null;
+            switchTopSection('customers');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openCustomerLedger(customerId) {
+            activeCustomerId = customerId;
+            document.getElementById('mainView').classList.add('hidden');
+            document.getElementById('dailyView').classList.add('hidden');
+            document.getElementById('ledgerView').classList.remove('hidden');
+            renderLedgerDetail();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderLedgerDetail() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) {
+                showMainView();
+                return;
+            }
+
+            const stats = calculateCustomerStats(customer);
+
+            document.getElementById('detailCustomerNumber').textContent = `#${customer.customerNumber || '-'}`;
+            document.getElementById('detailCustomerName').textContent = customer.name;
+
+            const modeBadge = document.getElementById('detailCustomerModeBadge');
+            if (customer.visitMode === 'to_prepare') {
+                modeBadge.textContent = 'තව හදන්න';
+                modeBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-800 border-amber-200';
+                modeBadge.classList.remove('hidden');
+            } else {
+                modeBadge.classList.add('hidden');
+            }
+
+            document.getElementById('detailCustomerPhone').innerHTML = customer.phone
+                ? `<i class="fa-solid fa-phone text-emerald-600 text-xs"></i> ${escapeHTML(customer.phone)}`
+                : `<i class="fa-solid fa-phone text-slate-300 text-xs"></i> අංකයක් නැත`;
+
+            document.getElementById('detailCustomerNote').innerHTML = customer.note
+                ? `<i class="fa-solid fa-location-dot text-slate-400 text-xs"></i> ${escapeHTML(customer.note)}`
+                : '';
+
+            const balEl = document.getElementById('detailCustomerBalance');
+            balEl.textContent = formatLKR(stats.balance);
+            balEl.className = `text-2xl sm:text-3xl font-bold mt-0.5 ${stats.balance > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+
+            const txs = [...(customer.transactions || [])];
+            txs.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+            let runningBalance = 0;
+            const rowsWithBalance = txs.map(tx => {
+                if (tx.type === 'credit') {
+                    runningBalance += parseFloat(tx.amount) || 0;
+                } else {
+                    runningBalance -= parseFloat(tx.amount) || 0;
+                }
+                return { ...tx, runningBalance };
+            });
+
+            const displayRows = rowsWithBalance.reverse();
+            document.getElementById('transactionCountBadge').textContent = `${displayRows.length} Transactions`;
+
+            const tbody = document.getElementById('transactionTableBody');
+            const emptyState = document.getElementById('emptyTransactionsState');
+
+            if (displayRows.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = displayRows.map(tx => {
+                const isCredit = tx.type === 'credit';
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 font-medium">${escapeHTML(tx.date)}</td>
+                        <td class="py-3.5 px-4 text-slate-800">${escapeHTML(tx.note || (isCredit ? 'ණයට ගැනීම' : 'මුදල් ගෙවීම'))}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap font-semibold text-rose-600">
+                            ${isCredit ? formatLKR(tx.amount) : '-'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap font-semibold text-emerald-600">
+                            ${!isCredit ? formatLKR(tx.amount) : '-'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap font-bold text-slate-800">
+                            ${formatLKR(tx.runningBalance)}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="confirmDeleteTransaction('${escapeHTML(tx.id)}')" title="Delete Entry" class="text-slate-400 hover:text-rose-600 p-1 rounded transition">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== ADD TRANSACTION MODAL ====================
+        function openTransactionModal(type) {
+            document.getElementById('transactionForm').reset();
+            document.getElementById('txType').value = type;
+            document.getElementById('txDate').value = getTodayDateString();
+
+            const titleEl = document.getElementById('txModalTitle');
+            const subEl = document.getElementById('txModalSubtitle');
+            const btnEl = document.getElementById('txSubmitBtn');
+
+            if (type === 'credit') {
+                titleEl.textContent = 'ණය එකතු කරන්න (Add Credit)';
+                titleEl.className = 'text-lg font-bold text-rose-600';
+                subEl.textContent = 'පාරිභෝගිකයා ණයට ගත් භාණ්ඩ/මුදල සටහන් කරන්න';
+                btnEl.textContent = 'ණය එකතු කරන්න [Enter]';
+                btnEl.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm';
+            } else {
+                titleEl.textContent = 'ගෙවීමක් සටහන් කරන්න (Record Payment)';
+                titleEl.className = 'text-lg font-bold text-emerald-600';
+                subEl.textContent = 'පාරිභෝගිකයා ගෙවූ මුදල සටහන් කරන්න';
+                btnEl.textContent = 'ගෙවීම සුරකින්න [Enter]';
+                btnEl.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm';
+            }
+
+            const modal = document.getElementById('transactionModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('txAmount').focus(), 50);
+        }
+
+        function closeTransactionModal() {
+            const modal = document.getElementById('transactionModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleSaveTransaction(e) {
+            e.preventDefault();
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const date = document.getElementById('txDate').value;
+            const note = document.getElementById('txNote').value.trim();
+
+            if (!amount || amount <= 0 || !date) return;
+
+            customer.transactions = customer.transactions || [];
+            customer.transactions.push({
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                type,
+                amount,
+                date,
+                note: note || (type === 'credit' ? 'ණයට ගැනීම (Credit)' : 'මුදල් ගෙවීම (Payment)')
+            });
+
+            customer.updatedAt = getTodayDateString();
+            closeTransactionModal();
+            await syncCustomerToCloud(customer);
+            showToast(type === 'credit' ? 'ණය මුදල Cloud එකේ සටහන් කරන ලදී!' : 'ගෙවීම Cloud එකේ සටහන් කරන ලදී!');
+        }
+
+        // ==================== DELETE ACTIONS ====================
+        function confirmDeleteTransaction(txId) {
+            openConfirmModal(
+                'ගනුදෙනුව ඉවත් කරන්නද?',
+                'මෙම ගනුදෙනු සටහන මකා දැමීමට ඔබට විශ්වාසද? (Delete this transaction?)',
+                async () => {
+                    const customer = customers.find(c => c.id === activeCustomerId);
+                    if (!customer) return;
+                    customer.transactions = (customer.transactions || []).filter(t => t.id !== txId);
+                    customer.updatedAt = getTodayDateString();
+                    await syncCustomerToCloud(customer);
+                    showToast('ගනුදෙනු සටහන ඉවත් කරන ලදී.');
+                }
+            );
+        }
+
+        function confirmDeleteCustomer() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+            openConfirmModal(
+                'පාරිභෝගිකයා ඉවත් කරන්නද?',
+                `"${customer.name}" සහ ඔහුගේ සියලුම ණය වාර්තා මකා දැමීමට අවශ්‍යද?`,
+                async () => {
+                    const idToDelete = activeCustomerId;
+                    showMainView();
+                    await deleteCustomerFromCloud(idToDelete);
+                    showToast('පාරිභෝගික ගිණුම ඉවත් කරන ලදී.');
+                }
+            );
+        }
+
+        // ==================== PDF CREDIT STATEMENT & WHATSAPP REMINDER ====================
+        function getActiveLogoDataUrl() {
+            return new Promise((resolve) => {
+                const customLogo = localStorage.getItem(CUSTOM_LOGO_KEY);
+                const src = customLogo || 'Thilakarathnastlogo.png';
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = function () {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth || 200;
+                        canvas.height = img.naturalHeight || 200;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        resolve(canvas.toDataURL('image/png'));
+                    } catch (e) {
+                        resolve(null);
+                    }
+                };
+                img.onerror = function () {
+                    resolve(null);
+                };
+                img.src = src;
+            });
+        }
+
+        async function downloadCustomerStatementPDF() {
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('PDF library load වී නැත (Internet පරීක්ෂා කරන්න).', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const stats = calculateCustomerStats(customer);
+            const today = getTodayDateString();
+            const logoDataUrl = await getActiveLogoDataUrl();
+
+            // Header bar
+            doc.setFillColor(21, 128, 61);
+            doc.rect(0, 0, 595, 92, 'F');
+
+            if (logoDataUrl) {
+                try {
+                    doc.setFillColor(255, 255, 255);
+                    doc.roundedRect(36, 16, 60, 60, 8, 8, 'F');
+                    doc.addImage(logoDataUrl, 'PNG', 40, 20, 52, 52);
+                } catch (e) {
+                    // ignore logo embed failure
+                }
+            }
+
+            const titleX = logoDataUrl ? 108 : 36;
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('THILAKARATHNA STORES', titleX, 40);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.text('Wedinigama (Vedinigama) • Tel / WhatsApp: ' + SHOP_PHONE_DISPLAY, titleX, 58);
+            doc.text('LOAN / CREDIT STATEMENT (Naya Prakashanaya)', titleX, 74);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.text('Date: ' + today, 559, 40, { align: 'right' });
+            doc.text('Cust #: ' + String(customer.customerNumber || '-'), 559, 58, { align: 'right' });
+
+            // Customer & Balance summary box
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
+            doc.roundedRect(36, 110, 523, 86, 8, 8, 'FD');
+
+            doc.setTextColor(30, 41, 59);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.text('Customer: ' + String(customer.name || ''), 50, 134);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.text('Phone: ' + String(customer.phone || 'N/A'), 50, 154);
+            doc.text('Note/Address: ' + String(customer.note || 'N/A'), 50, 172);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139);
+            doc.text('CURRENT BALANCE DUE', 545, 134, { align: 'right' });
+
+            doc.setFontSize(18);
+            if (stats.balance > 0) {
+                doc.setTextColor(225, 29, 72);
+            } else {
+                doc.setTextColor(5, 150, 105);
+            }
+            doc.text(formatLKR(stats.balance), 545, 158, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Total Credit: ${formatLKR(stats.totalCredit)}  |  Total Paid: ${formatLKR(stats.totalPaid)}`, 545, 178, { align: 'right' });
+
+            // Transaction table
+            const sortedTxs = [...(customer.transactions || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            let running = 0;
+            const tableBody = sortedTxs.map(tx => {
+                const amt = parseFloat(tx.amount) || 0;
+                if (tx.type === 'credit') running += amt;
+                else running -= amt;
+
+                return [
+                    String(tx.date || ''),
+                    String(tx.note || (tx.type === 'credit' ? 'Credit' : 'Payment')),
+                    tx.type === 'credit' ? formatLKR(amt) : '-',
+                    tx.type === 'payment' ? formatLKR(amt) : '-',
+                    formatLKR(running)
+                ];
+            });
+
+            if (typeof doc.autoTable === 'function') {
+                doc.autoTable({
+                    startY: 214,
+                    head: [['Date', 'Description / Item', 'Credit (+)', 'Paid (-)', 'Balance']],
+                    body: tableBody.length > 0 ? tableBody : [['-', 'No transactions recorded', '-', '-', formatLKR(0)]],
+                    theme: 'grid',
+                    headStyles: { fillColor: [21, 128, 61], textColor: 255, fontStyle: 'bold' },
+                    styles: { fontSize: 9, cellPadding: 6 },
+                    columnStyles: {
+                        2: { halign: 'right' },
+                        3: { halign: 'right' },
+                        4: { halign: 'right', fontStyle: 'bold' }
+                    }
+                });
+            }
+
+            const finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 24 : 420;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Thilakarathna Stores (Vedinigama) • Thank you for your business.', 36, finalY);
+
+            const cleanName = String(customer.name || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
+            doc.save(`Credit_Statement_${cleanName}_${today}.pdf`);
+            showToast('ණය ප්‍රකාශනය (PDF Statement) download විය! WhatsApp හරහා යවන්න.');
+        }
+
+        function sendWhatsAppReminder() {
+            if (!navigator.onLine) {
+                showToast('WhatsApp යැවීමට ඔන්ලයින් ඉන්ටනෙට් අවශ්‍ය වේ (Offline).', 'error');
+            }
+            const customer = customers.find(c => c.id === activeCustomerId);
+            if (!customer) return;
+
+            const stats = calculateCustomerStats(customer);
+            const formattedBalance = formatLKR(stats.balance);
+            const today = getTodayDateString();
+
+            const message = `හිතවත් ${customer.name},\nThilakarathna Stores (වේදිනිගම) හි ඔබගේ ණය ගිණුමේ (${today} දිනට) ඉතිරි ශේෂය *${formattedBalance}* කි (මුළු ණය: ${formatLKR(stats.totalCredit)} / ගෙවූ මුදල: ${formatLKR(stats.totalPaid)}).\nකරුණාකර හැකි ඉක්මනින් එය පියවීමට කටයුතු කරන්න. ස්තූතියි!\n\nDear ${customer.name}, your outstanding credit balance at Thilakarathna Stores (Wedinigama) as of ${today} is *${formattedBalance}*. Please settle at your earliest convenience. Thank you!`;
+
+            let phone = (customer.phone || '').replace(/[^0-9]/g, '');
+            if (phone.startsWith('0') && phone.length === 10) {
+                phone = '94' + phone.substring(1);
+            }
+
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+                : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+            window.open(url, '_blank');
+        }
+
+        // ==================== BACKUP & RESTORE (JSON / CSV) ====================
+        function exportBackupJSON() {
+            if (customers.length === 0) {
+                showToast('Backup කිරීමට දත්ත නොමැත (No data to backup)', 'error');
+                return;
+            }
+            const dataStr = JSON.stringify(customers, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Thilakarathna_Naya_Potha_Backup_${getTodayDateString()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup file එක download විය!');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (!Array.isArray(importedData)) {
+                        throw new Error('Invalid format');
+                    }
+                    openConfirmModal(
+                        'Backup දත්ත ඇතුළත් කරන්නද?',
+                        `මෙම Backup ගොනුවේ පාරිභෝගිකයින් ${importedData.length} දෙනෙකුගේ දත්ත ඇත. දැනට ඇති දත්ත වෙනුවට මෙය Cloud එකටත් ආදේශ කරන්නද?`,
+                        async () => {
+                            customers = normalizeCustomerList(importedData);
+                            saveCacheOnly();
+                            if (window.cloudDB) {
+                                await window.cloudDB.replaceAllCustomers(customers);
+                            }
+                            showMainView();
+                            showToast('Backup දත්ත සාර්ථකව ඇතුළත් කරන ලදී!');
+                        }
+                    );
+                } catch (err) {
+                    showToast('වැරදි Backup ගොනුවකි (Invalid JSON file)', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            if (customers.length === 0) {
+                showToast('Export කිරීමට දත්ත නොමැත', 'error');
+                return;
+            }
+
+            let csvContent = '\uFEFF';
+            csvContent += 'Customer No,Customer Name,Phone,Mode,Note,Total Credit (LKR),Total Paid (LKR),Current Balance (LKR),Last Updated\n';
+
+            customers.forEach(c => {
+                const stats = calculateCustomerStats(c);
+                const modeLabel = c.visitMode === 'to_prepare' ? 'තව හදන්න' : 'සාමාන්‍ය';
+                const row = [
+                    `"${String(c.customerNumber || '').replace(/"/g, '""')}"`,
+                    `"${(c.name || '').replace(/"/g, '""')}"`,
+                    `"${(c.phone || '').replace(/"/g, '""')}"`,
+                    `"${modeLabel}"`,
+                    `"${(c.note || '').replace(/"/g, '""')}"`,
+                    stats.totalCredit.toFixed(2),
+                    stats.totalPaid.toFixed(2),
+                    stats.balance.toFixed(2),
+                    `"${c.updatedAt || c.createdAt}"`
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Thilakarathna_Naya_Potha_Report_${getTodayDateString()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Excel / CSV වාර්තාව download විය!');
+        }
+    </script>
+</body>
+</html>
